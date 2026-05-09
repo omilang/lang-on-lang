@@ -1,7 +1,7 @@
 [general]
 level = warning
 max_line_length = 120
-exclude = sample.lol
+exclude = sample
 
 [rules]
 undefined-var = true

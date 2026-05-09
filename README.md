@@ -15,7 +15,7 @@ Files:
 - `lexer.omi` - source text to tokens
 - `parser.omi` - tokens to simple AST dictionaries
 - `runtime.omi` - AST execution and variable environment
-- `sample.lol` - example program in the tiny language
+- `sample` - example program in the tiny language
 - `interpreter.test.omi` - native Omi tests for lexer/parser/runtime
 - `.omilint` - local lint config for this folder
 
