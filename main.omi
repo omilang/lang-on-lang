@@ -1,0 +1,57 @@
+@import "omi:string" as str
+@import "common" as common
+@import "lexer" as lexer
+@import "parser" as parser
+@import "runtime" as runtime
+
+func<bool> run_program(source<string>, env<array>):
+  var<dict> lex_res = lexer.lex(source, str, common)
+  if lex_res.ok == false:
+    println("lexer error: " + lex_res.error)
+    return false
+  end
+
+  common.print_tokens(lex_res.value, str)
+
+  var<dict> parse_res = parser.parse(lex_res.value, common, str)
+  if parse_res.ok == false:
+    println("parser error: " + parse_res.error)
+    return false
+  end
+
+  for stmt to parse_res.value:
+    var<dict> result = runtime.run_statement(stmt, env, common, str)
+    if result.ok == false:
+      println("runtime error: " + result.error)
+      return false
+    end
+    println("result: " + result.value)
+  end
+
+  return true
+end
+
+func<void> repl():
+  var<array> env = []
+  println("Tiny language on Omi. Type 'exit' to quit.")
+  println("Example: int a = 0")
+  while true:
+    print("lol ")
+    var<string> line = input()
+    if common.text_eq(line, "exit", str):
+      break
+    end
+    if common.text_eq(str.trim(line), "", str):
+      continue
+    end
+    run_program(line, env)
+  end
+end
+
+var<array> demo_env = []
+var<string> demo = "int a = 0\nprint(a)\nstr b = \"hello world\"\nprint(b)"
+
+println("=== demo ===")
+run_program(demo, demo_env)
+println("=== repl ===")
+repl()

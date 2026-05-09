@@ -1,0 +1,113 @@
+@import "omi:string" as str
+@import "common" as common
+@import "lexer" as lexer
+@import "parser" as parser
+@import "runtime" as runtime
+
+suite "Lang-on-lang interpreter":
+  test "lexer tokenizes declarations and print calls":
+    var<dict> lexed = lexer.lex("int a = 0\nprint(a)", str, common)
+    expect lexed.ok
+
+    var<array> tokens = lexed.value
+    expect len(tokens) == 10
+    expect common.text_eq((tokens / 0).tag, "TYPE", str)
+    expect common.text_eq((tokens / 0).value, "int", str)
+    expect common.text_eq((tokens / 1).tag, "IDENT", str)
+    expect common.text_eq((tokens / 1).value, "a", str)
+    expect common.text_eq((tokens / 3).tag, "INT", str)
+    expect common.text_eq((tokens / 5).tag, "IDENT", str)
+    expect common.text_eq((tokens / 5).value, "print", str)
+    expect common.text_eq((tokens / 9).tag, "EOF", str)
+  end
+
+  test "lexer reports invalid characters":
+    var<dict> lexed = lexer.lex("int a = @", str, common)
+    expect lexed.ok == false
+    expect common.text_eq(lexed.error, "unexpected character '@'", str)
+  end
+
+  test "parser builds declaration and print nodes":
+    var<dict> lexed = lexer.lex("str msg = \"hello\"\nprint(msg)", str, common)
+    var<dict> parsed = parser.parse(lexed.value, common, str)
+    expect parsed.ok
+
+    var<array> statements = parsed.value
+    expect len(statements) == 2
+
+    var<dict> decl = statements / 0
+    expect common.text_eq(decl.node, "var_decl", str)
+    expect common.text_eq(decl.type_name, "str", str)
+    expect common.text_eq(decl.name, "msg", str)
+    expect common.text_eq(decl.expr.node, "string", str)
+    expect common.text_eq(decl.expr.value, "hello", str)
+
+    var<dict> call = statements / 1
+    expect common.text_eq(call.node, "print", str)
+    expect common.text_eq(call.expr.node, "var", str)
+    expect common.text_eq(call.expr.name, "msg", str)
+  end
+
+  test "parser rejects missing assignment operator":
+    var<dict> lexed = lexer.lex("int a 1", str, common)
+    var<dict> parsed = parser.parse(lexed.value, common, str)
+    expect parsed.ok == false
+    expect common.text_eq(parsed.error, "expected '=' after variable name", str)
+  end
+
+  test "runtime stores variables and resolves references":
+    var<array> env = []
+    var<dict> decl = {
+      "node": "var_decl",
+      "type_name": "int",
+      "name": "a",
+      "expr": {"node": "int", "value": 7},
+    }
+
+    var<dict> result = runtime.run_statement(decl, env, common, str)
+    expect result.ok
+    expect len(env) == 1
+
+    var<dict> saved = env / 0
+    expect common.text_eq(saved.name, "a", str)
+    expect common.text_eq(saved.type_name, "int", str)
+    expect saved.value == 7
+
+    var<dict> copy_decl = {
+      "node": "var_decl",
+      "type_name": "int",
+      "name": "b",
+      "expr": {"node": "var", "name": "a"},
+    }
+    var<dict> copy_result = runtime.run_statement(copy_decl, env, common, str)
+    expect copy_result.ok
+    expect len(env) == 2
+    expect (env / 1).value == 7
+  end
+
+  test "runtime rejects type mismatches":
+    var<array> env = []
+    var<dict> stmt = {
+      "node": "var_decl",
+      "type_name": "int",
+      "name": "bad",
+      "expr": {"node": "string", "value": "oops"},
+    }
+
+    var<dict> result = runtime.run_statement(stmt, env, common, str)
+    expect result.ok == false
+    expect len(env) == 0
+  end
+
+  test "runtime rejects undefined variables":
+    var<array> env = []
+    var<dict> stmt = {
+      "node": "print",
+      "expr": {"node": "var", "name": "missing"},
+    }
+
+    var<dict> result = runtime.run_statement(stmt, env, common, str)
+    expect result.ok == false
+    expect common.text_eq(result.error, "undefined variable 'missing'", str)
+  end
+end

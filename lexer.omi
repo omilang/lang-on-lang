@@ -1,0 +1,83 @@
+@use module
+
+func<dict> lex(source<string>, strmod<every>, common<every>):
+  var<array> tokens = []
+  var<int> i = 0
+
+  while i < len(source):
+    var<string> ch = strmod.slice(source, i, i + 1)
+
+    if strmod.contains(" \t\r", ch):
+      i = i + 1
+      continue
+    end
+
+    if common.text_eq(ch, "\n", strmod):
+      append(tokens, common.make_token("NEWLINE", "\\n"))
+      i = i + 1
+      continue
+    end
+
+    if common.is_alpha(ch, strmod):
+      var<int> start = i
+      while i < len(source) and common.is_ident_char(strmod.slice(source, i, i + 1), strmod):
+        i = i + 1
+      end
+
+      var<string> word = strmod.slice(source, start, i)
+      if common.text_eq(word, "int", strmod) or common.text_eq(word, "str", strmod):
+        append(tokens, common.make_token("TYPE", word))
+      else:
+        append(tokens, common.make_token("IDENT", word))
+      end
+      continue
+    end
+
+    if common.is_digit(ch, strmod):
+      var<int> start_num = i
+      while i < len(source) and common.is_digit(strmod.slice(source, i, i + 1), strmod):
+        i = i + 1
+      end
+      append(tokens, common.make_token("INT", strmod.slice(source, start_num, i)))
+      continue
+    end
+
+    if common.text_eq(ch, "\"", strmod):
+      i = i + 1
+      var<string> value = ""
+      while i < len(source) and common.text_eq(strmod.slice(source, i, i + 1), "\"", strmod) == false:
+        value = value + strmod.slice(source, i, i + 1)
+        i = i + 1
+      end
+      if i >= len(source):
+        return common.make_error("unterminated string literal")
+      end
+      i = i + 1
+      append(tokens, common.make_token("STRING", value))
+      continue
+    end
+
+    if common.text_eq(ch, "=", strmod):
+      append(tokens, common.make_token("EQUAL", ch))
+      i = i + 1
+      continue
+    end
+
+    if common.text_eq(ch, "(", strmod):
+      append(tokens, common.make_token("LPAREN", ch))
+      i = i + 1
+      continue
+    end
+
+    if common.text_eq(ch, ")", strmod):
+      append(tokens, common.make_token("RPAREN", ch))
+      i = i + 1
+      continue
+    end
+
+    return common.make_error("unexpected character '" + ch + "'")
+  end
+
+  append(tokens, common.make_token("EOF", ""))
+  return common.make_ok(tokens)
+end

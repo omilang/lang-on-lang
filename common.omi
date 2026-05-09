@@ -1,0 +1,64 @@
+@use module
+
+func<dict> make_token(tag<string>, value<string>):
+  return {"tag": tag, "value": value}
+end
+
+func<dict> make_error(message<string>):
+  return {"ok": false, "error": message}
+end
+
+func<dict> make_ok(value<every>):
+  return {"ok": true, "value": value}
+end
+
+func<bool> text_eq(left<string>, right<string>, strmod<every>):
+  if len(left) != len(right):
+    return false
+  end
+
+  var<int> i = 0
+  while i < len(left):
+    var<string> a = strmod.slice(left, i, i + 1)
+    var<string> b = strmod.slice(right, i, i + 1)
+    if strmod.contains(a, b) == false or strmod.contains(b, a) == false:
+      return false
+    end
+    i = i + 1
+  end
+
+  return true
+end
+
+func<bool> is_digit(ch<string>, strmod<every>):
+  return strmod.contains("0123456789", ch)
+end
+
+func<bool> is_alpha(ch<string>, strmod<every>):
+  return strmod.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_", ch)
+end
+
+func<bool> is_ident_char(ch<string>, strmod<every>):
+  var<string> letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+  var<string> digits = "0123456789"
+  return strmod.contains(letters, ch) or strmod.contains(digits, ch)
+end
+
+func<string> token_text(token<dict>):
+  if len(token.value) == 0:
+    return token.tag
+  end
+  return token.tag + "(" + token.value + ")"
+end
+
+func<void> print_tokens(tokens<array>, strmod<every>):
+  var<array> parts = []
+  for tok to tokens:
+    if len(tok.value) == 0:
+      append(parts, tok.tag)
+    else:
+      append(parts, tok.tag + "(" + tok.value + ")")
+    end
+  end
+  println("tokens: " + strmod.join(parts, " "))
+end

@@ -1,0 +1,18 @@
+[general]
+level = warning
+max_line_length = 120
+exclude = sample.lol
+
+[rules]
+undefined-var = true
+unused-var = true
+unused-import = true
+max-line-length = true
+trailing-whitespace = true
+empty-lines = true
+spacing-operators = true
+prefer-const = false
+
+[auto-fix]
+enabled = true
+rules = trailing-whitespace, empty-lines

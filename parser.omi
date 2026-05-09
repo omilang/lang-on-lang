@@ -1,0 +1,96 @@
+@use module
+
+func<dict> parse(tokens<array>, common<every>, strmod<every>):
+  var<array> statements = []
+  var<int> pos = 0
+
+  while pos < len(tokens) and common.text_eq((tokens / pos).tag, "EOF", strmod) == false:
+    while pos < len(tokens) and common.text_eq((tokens / pos).tag, "NEWLINE", strmod):
+      pos = pos + 1
+    end
+
+    if common.text_eq((tokens / pos).tag, "EOF", strmod):
+      break
+    end
+
+    var<dict> tok = tokens / pos
+    var<every> stmt = null
+
+    if common.text_eq(tok.tag, "TYPE", strmod):
+      var<string> type_name = tok.value
+      if common.text_eq((tokens / (pos + 1)).tag, "IDENT", strmod) == false:
+        return common.make_error("expected variable name after type")
+      end
+
+      var<string> name = (tokens / (pos + 1)).value
+      if common.text_eq((tokens / (pos + 2)).tag, "EQUAL", strmod) == false:
+        return common.make_error("expected '=' after variable name")
+      end
+
+      var<dict> expr_tok = tokens / (pos + 3)
+      var<every> expr = null
+      if common.text_eq(expr_tok.tag, "INT", strmod):
+        expr = {"node": "int", "value": to_int(expr_tok.value), "next": pos + 4}
+      end
+      if common.text_eq(expr_tok.tag, "STRING", strmod):
+        expr = {"node": "string", "value": expr_tok.value, "next": pos + 4}
+      end
+      if common.text_eq(expr_tok.tag, "IDENT", strmod):
+        expr = {"node": "var", "name": expr_tok.value, "next": pos + 4}
+      end
+      if is_null(expr):
+        return common.make_error("expected int, string or variable name")
+      end
+
+      stmt = {
+        "node": "var_decl",
+        "type_name": type_name,
+        "name": name,
+        "expr": expr,
+        "next": expr.next
+      }
+    end
+
+    if common.text_eq(tok.tag, "IDENT", strmod) and common.text_eq(tok.value, "print", strmod):
+      if common.text_eq((tokens / (pos + 1)).tag, "LPAREN", strmod) == false:
+        return common.make_error("expected '(' after print")
+      end
+
+      var<dict> arg_tok = tokens / (pos + 2)
+      var<every> arg = null
+      if common.text_eq(arg_tok.tag, "INT", strmod):
+        arg = {"node": "int", "value": to_int(arg_tok.value), "next": pos + 3}
+      end
+      if common.text_eq(arg_tok.tag, "STRING", strmod):
+        arg = {"node": "string", "value": arg_tok.value, "next": pos + 3}
+      end
+      if common.text_eq(arg_tok.tag, "IDENT", strmod):
+        arg = {"node": "var", "name": arg_tok.value, "next": pos + 3}
+      end
+      if is_null(arg):
+        return common.make_error("expected int, string or variable name")
+      end
+
+      if common.text_eq((tokens / arg.next).tag, "RPAREN", strmod) == false:
+        return common.make_error("expected ')' after print argument")
+      end
+
+      stmt = {"node": "print", "expr": arg, "next": arg.next + 1}
+    end
+
+    if is_null(stmt):
+      return common.make_error("expected variable declaration or print call")
+    end
+
+    append(statements, stmt)
+    pos = stmt.next
+
+    var<bool> not_newline = common.text_eq((tokens / pos).tag, "NEWLINE", strmod) == false
+    var<bool> not_eof = common.text_eq((tokens / pos).tag, "EOF", strmod) == false
+    if not_newline and not_eof:
+      return common.make_error("expected end of line")
+    end
+  end
+
+  return common.make_ok(statements)
+end

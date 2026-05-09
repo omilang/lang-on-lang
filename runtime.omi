@@ -1,0 +1,93 @@
+@use module
+
+func<dict> run_statement(stmt<dict>, env<array>, common<every>, strmod<every>):
+  if common.text_eq(stmt.node, "var_decl", strmod):
+    var<dict> expr = stmt.expr
+    var<every> value_res = null
+
+    if common.text_eq(expr.node, "int", strmod):
+      value_res = common.make_ok({"type_name": "int", "value": expr.value})
+    end
+
+    if common.text_eq(expr.node, "string", strmod):
+      value_res = common.make_ok({"type_name": "str", "value": expr.value})
+    end
+
+    if common.text_eq(expr.node, "var", strmod):
+      var<int> i = len(env) - 1
+      while i >= 0:
+        var<dict> item = env / i
+        if common.text_eq(item.name, expr.name, strmod):
+          value_res = common.make_ok(item)
+          break
+        end
+        i = i - 1
+      end
+      if is_null(value_res):
+        value_res = common.make_error("undefined variable '" + expr.name + "'")
+      end
+    end
+
+    if is_null(value_res):
+      value_res = common.make_error("unknown expression node")
+    end
+
+    if value_res.ok == false:
+      return value_res
+    end
+
+    if common.text_eq(value_res.value.type_name, stmt.type_name, strmod) == false:
+      var<string> message = "type mismatch for '" + stmt.name + "': expected "
+      message = message + stmt.type_name + ", got " + value_res.value.type_name
+      return common.make_error(message)
+    end
+
+    append(env, {
+      "name": stmt.name,
+      "type_name": stmt.type_name,
+      "value": value_res.value.value
+    })
+    return common.make_ok("set " + stmt.name + " = " + to_string(value_res.value.value))
+  end
+
+  if common.text_eq(stmt.node, "print", strmod):
+    var<dict> print_expr = stmt.expr
+    var<every> print_res = null
+
+    if common.text_eq(print_expr.node, "int", strmod):
+      print_res = common.make_ok({"type_name": "int", "value": print_expr.value})
+    end
+
+    if common.text_eq(print_expr.node, "string", strmod):
+      print_res = common.make_ok({"type_name": "str", "value": print_expr.value})
+    end
+
+    if common.text_eq(print_expr.node, "var", strmod):
+      var<int> j = len(env) - 1
+      while j >= 0:
+        var<dict> print_item = env / j
+        if common.text_eq(print_item.name, print_expr.name, strmod):
+          print_res = common.make_ok(print_item)
+          break
+        end
+        j = j - 1
+      end
+      if is_null(print_res):
+        print_res = common.make_error("undefined variable '" + print_expr.name + "'")
+      end
+    end
+
+    if is_null(print_res):
+      print_res = common.make_error("unknown expression node")
+    end
+
+    if print_res.ok == false:
+      return print_res
+    end
+
+    println(print_res.value.value)
+    return common.make_ok("printed " + to_string(print_res.value.value))
+  end
+
+  return common.make_error("unknown statement node")
+end
